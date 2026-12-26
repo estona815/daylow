@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DayLow · Can a positive close hide a shortfall?</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script><script defer src="lab.js"></script>
+</head>
+<body>
+<header><div class="bar wrap">
+<div class="brand"><svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true"><path d="M2 7 H11 V24 H22 V7 H34" stroke="#fa623a" stroke-width="5" fill="none"/><path d="M2 18 H11 V4 H22 V18 H34" stroke="#143e72" stroke-width="5" fill="none"/></svg>DayLow</div>
+<nav><a href="#evidence">Evidence</a><a href="#method">Method</a><button id="reset" type="button">Reset day ↺</button></nav>
+</div></header>
+<main class="wrap">
+<h1>Same close, different lows.</h1>
+<p class="intro">Move pay before or after rent. The closing balance stays the same, but the account can dip below zero.</p>
+<noscript>This local simulation requires JavaScript. Enable it and open index.html with its sibling files.</noscript>
+<div class="lab">
+<section class="controls" aria-labelledby="control-title">
+<h2 id="control-title">Synthetic payday</h2>
+<div class="rangeTitle"><label for="opening">Opening balance</label><output id="openingText" for="opening">$120</output></div>
+<input id="opening" type="range" min="0" max="300" value="120" step="1">
+<div class="endpoints"><span>$0</span><span>$300</span></div>
+<fieldset><legend>Pay relative to rent</legend>
+<div class="choices"><label><input type="radio" name="timing" value="8">Earlier</label><label><input type="radio" name="timing" value="9" checked>Same hour</label><label><input type="radio" name="timing" value="10">Later</label></div>
+</fieldset>
+</section>
+<div class="transactions"><table class="ledger"><caption>Today's entries</caption><thead><tr><th>Hour</th><th>Line · Entry</th><th>USD</th></tr></thead><tbody id="list"></tbody></table>
+<p class="small">Numbers match the source CSV. Rows in the same hour can post in either order. No live account or personal details are used.</p>
+</div>
+<section class="visual" aria-labelledby="status">
+<div aria-live="polite" aria-atomic="true"><h2 id="status">The order matters</h2><p id="explanation"></p></div>
+<div class="legend"><span>Debits first</span><span>Credits first</span></div>
+<svg id="plot" role="img" aria-label="Balance after each posting"></svg>
+<div class="totals">
+<div>Lowest possible<strong id="low"></strong></div><div>Best-case low<strong id="high"></strong></div><div>Day close<strong id="end"></strong></div>
+</div>
+<div class="buffer"><p id="annotation"></p><button id="cover" type="button">Test the threshold</button></div>
+</section>
+</div>
+<details id="trail"><summary>Trace both posting orders</summary>
+<p id="finding"></p><pre id="source" aria-label="Original synthetic CSV, including its header"></pre>
+<p class="small">The header is line 1. Numbers stay with the entries even when their order changes. Each shaded row marks the first minimum on that path.</p>
+<div class="pair" id="paths"></div></details>
+<section class="results" id="evidence">
+<div><h2>What a closing balance misses</h2>
+<p>In a fixed test set, <b>923</b> ledgers closed at or above zero even though a negative balance was possible earlier. In <b>460</b> of them it was unavoidable.</p><p>Checking each hour’s close caught all 1,270 unavoidable cases. It still missed the <b>463</b> where only some orders went below zero.</p>
+<p>These counts describe the synthetic test set. They do not estimate how often this happens at a bank.</p></div>
+<div><table><caption>3,888 synthetic ledgers</caption><thead><tr><th>Below zero during day</th><th>Cases</th><th>Day misses</th><th>Hourly misses</th></tr></thead>
+<tbody><tr><th>Every order</th><td>1,270</td><td>460</td><td>0</td></tr><tr><th>Some orders</th><td>463</td><td>463</td><td>463</td></tr><tr><th>No order</th><td>2,155</td><td>—</td><td>—</td></tr></tbody></table>
+<p class="small">Reference check · 17,280 legal orders enumerated. Both extreme lows matched on every ledger.</p></div></section>
+<details id="method"><summary>How to check the result</summary>
+<div class="notes"><h3>Two witnesses are enough</h3>
+<p>Each hour ends at the same balance regardless of order. Put every debit first to reach that hour’s lowest possible balance. Put every credit first to keep its lowest balance as high as possible. These choices can be repeated independently for each hour. The opening balance counts and exactly zero is allowed.</p>
+<h3>Reproduce the comparison</h3>
+<p>Run <code>node verify.cjs</code> in this directory. It combines six sets of amounts, eight starting balances and every assignment of four entries to three hours. The independent reference tries all 24 permutations and discards those that violate time order. The closing-only baseline flags a day only if it ends below zero. The hourly baseline checks the balance at the end of each hour. Neither sees a dip that reverses within an hour.</p>
+<h3>Where this model stops</h3>
+<p>All amounts are known and post in full. The model omits holds, fees, reversals, cutoffs, weekends and transaction priorities. Check actual posting rules and available balances with your institution. Educational demonstration only.</p></div>
+</details>
+<footer>DayLow · Synthetic USD example · Deterministic data analysis · AI assistance disclosed in README</footer>
+</main></body></html>
